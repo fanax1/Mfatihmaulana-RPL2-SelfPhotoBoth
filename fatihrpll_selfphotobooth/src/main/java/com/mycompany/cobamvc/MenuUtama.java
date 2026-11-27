@@ -3,22 +3,30 @@ package com.mycompany.cobamvc;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.Timestamp;
+import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import javax.swing.*;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.border.MatteBorder;
 import javax.swing.table.DefaultTableModel;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
-import net.sf.jasperreports.view.JasperViewer;
+import net.sf.jasperreports.swing.JRViewer;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
+import org.hibernate.jdbc.Work;
 
 public class MenuUtama extends JFrame {
 
@@ -45,9 +53,10 @@ public class MenuUtama extends JFrame {
     private final DefaultTableModel modelLaporan;
     private final JTable tableLaporan;
 
-    // Label Dashboard & Laporan
-    private final JLabel lblStatSesi = new JLabel("Total Sesi: 0");
-    private final JLabel lblStatPendapatan = new JLabel("Total Pendapatan (Sudah Dibayar): Rp 0");
+    // Label Angka Statistik Dashboard Modern
+    private final JLabel lblAngkaSesi = new JLabel("0 Sesi");
+    private final JLabel lblAngkaPendapatan = new JLabel("Rp 0");
+    private final JLabel lblAngkaTemplate = new JLabel("0 Template");
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel contentPanel = new JPanel(cardLayout);
@@ -55,29 +64,39 @@ public class MenuUtama extends JFrame {
     public MenuUtama() {
         setTitle("Admin Self-Service Photobooth");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1020, 580);
+        setSize(1050, 600);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
         // ================= SIDEBAR KIRI =================
         JPanel sidebar = new JPanel();
-        sidebar.setBackground(new Color(33, 37, 41));
-        sidebar.setPreferredSize(new Dimension(210, 580));
+        sidebar.setBackground(new Color(24, 28, 36));
+        sidebar.setPreferredSize(new Dimension(220, 600));
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBorder(BorderFactory.createEmptyBorder(25, 15, 25, 15));
+        sidebar.setBorder(BorderFactory.createEmptyBorder(28, 16, 25, 16));
 
         JLabel lblBrand = new JLabel("PHOTOBOOTH ADMIN");
         lblBrand.setForeground(Color.WHITE);
         lblBrand.setFont(new Font("SansSerif", Font.BOLD, 15));
         lblBrand.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel lblSubBrand = new JLabel("Management Studio");
+        lblSubBrand.setForeground(new Color(148, 163, 184));
+        lblSubBrand.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        lblSubBrand.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         sidebar.add(lblBrand);
-        sidebar.add(Box.createRigidArea(new Dimension(0, 25)));
+        sidebar.add(Box.createRigidArea(new Dimension(0, 4)));
+        sidebar.add(lblSubBrand);
+        sidebar.add(Box.createRigidArea(new Dimension(0, 30)));
 
         JButton btnDashboard = createSidebarButton("Dashboard");
         JButton btnTemplate = createSidebarButton("Data Template");
         JButton btnTransaksi = createSidebarButton("Transaksi");
         JButton btnLaporan = createSidebarButton("Laporan");
         JButton btnLogout = createSidebarButton("Logout");
+        btnLogout.setBackground(new Color(185, 28, 28));
+        btnLogout.setForeground(Color.WHITE);
 
         sidebar.add(btnDashboard);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
@@ -94,7 +113,7 @@ public class MenuUtama extends JFrame {
         // ================= 1. PANEL DATA TEMPLATE =================
         JPanel panelTemplate = new JPanel(new BorderLayout(10, 15));
         panelTemplate.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panelTemplate.setBackground(new Color(240, 240, 240));
+        panelTemplate.setBackground(new Color(244, 246, 249));
 
         JPanel topTpl = new JPanel(new BorderLayout(10, 10));
         topTpl.setOpaque(false);
@@ -137,7 +156,7 @@ public class MenuUtama extends JFrame {
         // ================= 2. PANEL TRANSAKSI SESI =================
         JPanel panelTransaksi = new JPanel(new BorderLayout(10, 15));
         panelTransaksi.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panelTransaksi.setBackground(new Color(240, 240, 240));
+        panelTransaksi.setBackground(new Color(244, 246, 249));
 
         JPanel topTrx = new JPanel(new BorderLayout(10, 10));
         topTrx.setOpaque(false);
@@ -179,25 +198,133 @@ public class MenuUtama extends JFrame {
         tableTransaksi.setRowHeight(24);
         panelTransaksi.add(new JScrollPane(tableTransaksi), BorderLayout.CENTER);
 
-        // ================= 3. PANEL DASHBOARD =================
-        JPanel panelDashboard = new JPanel(new GridBagLayout());
-        panelDashboard.setBackground(new Color(245, 245, 245));
-        JPanel boxInfo = new JPanel(new GridLayout(4, 1, 10, 10));
-        boxInfo.setOpaque(false);
-        JLabel lblJudulDash = new JLabel("DASHBOARD ADMINISTRATOR - SELF-SERVICE PHOTOBOOTH");
-        lblJudulDash.setFont(new Font("SansSerif", Font.BOLD, 16));
-        lblStatSesi.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        lblStatPendapatan.setFont(new Font("SansSerif", Font.BOLD, 15));
-        boxInfo.add(lblJudulDash);
-        boxInfo.add(new JLabel("Status Backend: Spring Core + Hibernate ORM + MySQL Aktif"));
-        boxInfo.add(lblStatSesi);
-        boxInfo.add(lblStatPendapatan);
-        panelDashboard.add(boxInfo);
+        // ================= 3. PANEL DASHBOARD ESTETIK =================
+        JPanel panelDashboard = new JPanel(new BorderLayout(20, 22));
+        panelDashboard.setBackground(new Color(244, 246, 249));
+        panelDashboard.setBorder(new EmptyBorder(28, 30, 28, 30));
+
+        // Header Atas Dashboard
+        JPanel headerDash = new JPanel(new BorderLayout());
+        headerDash.setOpaque(false);
+
+        JPanel titleGroup = new JPanel();
+        titleGroup.setLayout(new BoxLayout(titleGroup, BoxLayout.Y_AXIS));
+        titleGroup.setOpaque(false);
+
+        JLabel lblJudulDash = new JLabel("Dashboard Administrator");
+        lblJudulDash.setFont(new Font("SansSerif", Font.BOLD, 24));
+        lblJudulDash.setForeground(new Color(30, 41, 59));
+
+        JLabel lblSubDash = new JLabel("Ringkasan operasional & performa transaksi Self-Service Photobooth");
+        lblSubDash.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lblSubDash.setForeground(new Color(100, 116, 139));
+
+        titleGroup.add(lblJudulDash);
+        titleGroup.add(Box.createRigidArea(new Dimension(0, 4)));
+        titleGroup.add(lblSubDash);
+
+        // Badge Status Sistem
+        JPanel badgePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 6));
+        badgePanel.setOpaque(false);
+        JLabel lblStatusBadge = new JLabel("  ● Aktif  ");
+        lblStatusBadge.setOpaque(true);
+        lblStatusBadge.setBackground(new Color(220, 252, 231));
+        lblStatusBadge.setForeground(new Color(22, 101, 52));
+        lblStatusBadge.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblStatusBadge.setBorder(new CompoundBorder(
+                new LineBorder(new Color(134, 239, 172), 1, true),
+                new EmptyBorder(6, 10, 6, 10)
+        ));
+        badgePanel.add(lblStatusBadge);
+
+        headerDash.add(titleGroup, BorderLayout.WEST);
+        headerDash.add(badgePanel, BorderLayout.EAST);
+
+        // Grid 3 Kartu Statistik Utama
+        JPanel cardsGrid = new JPanel(new GridLayout(1, 3, 18, 0));
+        cardsGrid.setOpaque(false);
+        cardsGrid.setPreferredSize(new Dimension(0, 145));
+
+        cardsGrid.add(createStatCard(
+                "TOTAL SESI PHOTOBOOTH",
+                lblAngkaSesi,
+                "Seluruh sesi foto yang tercatat di sistem",
+                new Color(37, 99, 235)
+        ));
+        cardsGrid.add(createStatCard(
+                "TOTAL PENDAPATAN LUNAS",
+                lblAngkaPendapatan,
+                "Akumulasi transaksi berstatus Sudah Dibayar",
+                new Color(16, 185, 129)
+        ));
+        cardsGrid.add(createStatCard(
+                "KATALOG TEMPLATE BINGKAI",
+                lblAngkaTemplate,
+                "Variasi desain bingkai yang tersedia",
+                new Color(124, 58, 237)
+        ));
+
+        // Panel Bawah: Akses Cepat & Informasi Sistem
+        JPanel bottomCard = new JPanel(new BorderLayout(15, 15));
+        bottomCard.setBackground(Color.WHITE);
+        bottomCard.setBorder(new CompoundBorder(
+                new LineBorder(new Color(226, 232, 240), 1, true),
+                new EmptyBorder(22, 24, 22, 24)
+        ));
+
+        JPanel infoLeft = new JPanel();
+        infoLeft.setLayout(new BoxLayout(infoLeft, BoxLayout.Y_AXIS));
+        infoLeft.setOpaque(false);
+
+        JLabel lblQuickTitle = new JLabel("Akses Cepat Operasional Studio");
+        lblQuickTitle.setFont(new Font("SansSerif", Font.BOLD, 16));
+        lblQuickTitle.setForeground(new Color(30, 41, 59));
+
+        JLabel lblQuickDesc = new JLabel("Mulai pencatatan sesi pelanggan baru, kelola stok kertas bingkai, atau cetak laporan rekapitulasi.");
+        lblQuickDesc.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lblQuickDesc.setForeground(new Color(100, 116, 139));
+
+        JPanel quickBtnGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        quickBtnGroup.setOpaque(false);
+        quickBtnGroup.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton btnQuickTrx = new JButton("+ Catat Transaksi Baru");
+        btnQuickTrx.setBackground(new Color(37, 99, 235));
+        btnQuickTrx.setForeground(Color.WHITE);
+        btnQuickTrx.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnQuickTrx.setFocusPainted(false);
+        btnQuickTrx.setPreferredSize(new Dimension(180, 38));
+
+        JButton btnQuickLap = new JButton("Pratinjau Laporan PDF");
+        btnQuickLap.setBackground(new Color(30, 41, 59));
+        btnQuickLap.setForeground(Color.WHITE);
+        btnQuickLap.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnQuickLap.setFocusPainted(false);
+        btnQuickLap.setPreferredSize(new Dimension(180, 38));
+
+        quickBtnGroup.add(btnQuickTrx);
+        quickBtnGroup.add(btnQuickLap);
+
+        infoLeft.add(lblQuickTitle);
+        infoLeft.add(Box.createRigidArea(new Dimension(0, 6)));
+        infoLeft.add(lblQuickDesc);
+        infoLeft.add(Box.createRigidArea(new Dimension(0, 18)));
+        infoLeft.add(quickBtnGroup);
+
+        bottomCard.add(infoLeft, BorderLayout.CENTER);
+
+        JPanel centerDashContainer = new JPanel(new BorderLayout(0, 20));
+        centerDashContainer.setOpaque(false);
+        centerDashContainer.add(cardsGrid, BorderLayout.NORTH);
+        centerDashContainer.add(bottomCard, BorderLayout.CENTER);
+
+        panelDashboard.add(headerDash, BorderLayout.NORTH);
+        panelDashboard.add(centerDashContainer, BorderLayout.CENTER);
 
         // ================= 4. PANEL LAPORAN (6 KOLOM + BUTTON CETAK) =================
         JPanel panelLaporan = new JPanel(new BorderLayout(10, 15));
         panelLaporan.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panelLaporan.setBackground(new Color(240, 240, 240));
+        panelLaporan.setBackground(new Color(244, 246, 249));
 
         JPanel topLap = new JPanel(new BorderLayout());
         topLap.setOpaque(false);
@@ -231,9 +358,10 @@ public class MenuUtama extends JFrame {
 
         panelLaporan.add(new JScrollPane(tableLaporan), BorderLayout.CENTER);
 
+        // Daftarkan Panel (Dashboard diletakkan pertama agar jadi halaman awal)
+        contentPanel.add(panelDashboard, "DASHBOARD");
         contentPanel.add(panelTemplate, "TEMPLATE");
         contentPanel.add(panelTransaksi, "TRANSAKSI");
-        contentPanel.add(panelDashboard, "DASHBOARD");
         contentPanel.add(panelLaporan, "LAPORAN");
         add(contentPanel, BorderLayout.CENTER);
 
@@ -255,6 +383,18 @@ public class MenuUtama extends JFrame {
         btnLaporan.addActionListener(e -> {
             loadDataLaporan();
             cardLayout.show(contentPanel, "LAPORAN");
+            cetakLaporanJasper();
+        });
+        btnQuickTrx.addActionListener(e -> {
+            loadDataTemplate();
+            loadDataTransaksi();
+            generateKodeSesi();
+            cardLayout.show(contentPanel, "TRANSAKSI");
+        });
+        btnQuickLap.addActionListener(e -> {
+            loadDataLaporan();
+            cardLayout.show(contentPanel, "LAPORAN");
+            cetakLaporanJasper();
         });
         btnLogout.addActionListener(e -> {
             int ok = JOptionPane.showConfirmDialog(this, "Keluar dari halaman admin?", "Logout", JOptionPane.YES_NO_OPTION);
@@ -303,19 +443,56 @@ public class MenuUtama extends JFrame {
         btnResetTrx.addActionListener(e -> generateKodeSesi());
         btnCetakJasper.addActionListener(e -> cetakLaporanJasper());
 
-        // Muat data awal
+        // Muat data awal & tampilkan Dashboard
         loadDataTemplate();
         loadDataTransaksi();
         loadDataLaporan();
         generateKodeSesi();
+        updateStatistik();
+        cardLayout.show(contentPanel, "DASHBOARD");
+    }
+
+    // Helper Pembuat Kartu Statistik Modern
+    private JPanel createStatCard(String title, JLabel valueLabel, String subtitle, Color accentColor) {
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(Color.WHITE);
+        card.setBorder(new CompoundBorder(
+                new CompoundBorder(
+                        new LineBorder(new Color(226, 232, 240), 1, true),
+                        new MatteBorder(0, 5, 0, 0, accentColor)
+                ),
+                new EmptyBorder(18, 20, 18, 20)
+        ));
+
+        JLabel lblTitle = new JLabel(title);
+        lblTitle.setFont(new Font("SansSerif", Font.BOLD, 11));
+        lblTitle.setForeground(new Color(100, 116, 139));
+
+        valueLabel.setFont(new Font("SansSerif", Font.BOLD, 24));
+        valueLabel.setForeground(new Color(15, 23, 42));
+
+        JLabel lblSub = new JLabel(subtitle);
+        lblSub.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        lblSub.setForeground(new Color(148, 163, 184));
+
+        card.add(lblTitle);
+        card.add(Box.createRigidArea(new Dimension(0, 10)));
+        card.add(valueLabel);
+        card.add(Box.createVerticalGlue());
+        card.add(lblSub);
+        return card;
     }
 
     private JButton createSidebarButton(String text) {
         JButton btn = new JButton(text);
-        btn.setMaximumSize(new Dimension(180, 48));
-        btn.setPreferredSize(new Dimension(180, 48));
+        btn.setMaximumSize(new Dimension(188, 44));
+        btn.setPreferredSize(new Dimension(188, 44));
         btn.setAlignmentX(Component.CENTER_ALIGNMENT);
         btn.setFocusPainted(false);
+        btn.setBackground(new Color(38, 44, 58));
+        btn.setForeground(new Color(241, 245, 249));
+        btn.setBorder(new LineBorder(new Color(51, 65, 85), 1, true));
         btn.setFont(new Font("SansSerif", Font.BOLD, 12));
         return btn;
     }
@@ -361,6 +538,7 @@ public class MenuUtama extends JFrame {
             JOptionPane.showMessageDialog(this, "Template bingkai berhasil ditambahkan!");
             bersihTemplate();
             loadDataTemplate();
+            updateStatistik();
         } catch (Exception ex) {
             if (tx != null) tx.rollback();
             JOptionPane.showMessageDialog(this, "Input tidak valid: " + ex.getMessage());
@@ -407,6 +585,7 @@ public class MenuUtama extends JFrame {
             JOptionPane.showMessageDialog(this, "Template berhasil dihapus!");
             bersihTemplate();
             loadDataTemplate();
+            updateStatistik();
         } catch (Exception ex) {
             if (tx != null) tx.rollback();
             JOptionPane.showMessageDialog(this, "Gagal hapus data: " + ex.getMessage());
@@ -493,6 +672,7 @@ public class MenuUtama extends JFrame {
                 JOptionPane.showMessageDialog(this, "Transaksi Sesi Berhasil!\nTotal Biaya: Rp " + totalBiaya);
                 loadDataTransaksi();
                 loadDataLaporan();
+                updateStatistik();
                 generateKodeSesi();
             }
         } catch (NumberFormatException ex) {
@@ -519,6 +699,7 @@ public class MenuUtama extends JFrame {
             JOptionPane.showMessageDialog(this, "Status pembayaran berhasil diperbarui!");
             loadDataTransaksi();
             loadDataLaporan();
+            updateStatistik();
         } catch (Exception ex) {
             if (tx != null) tx.rollback();
             JOptionPane.showMessageDialog(this, "Gagal memperbarui status: " + ex.getMessage());
@@ -539,6 +720,7 @@ public class MenuUtama extends JFrame {
             JOptionPane.showMessageDialog(this, "Riwayat transaksi dihapus!");
             loadDataTransaksi();
             loadDataLaporan();
+            updateStatistik();
         } catch (Exception ex) {
             if (tx != null) tx.rollback();
             JOptionPane.showMessageDialog(this, "Gagal menghapus transaksi: " + ex.getMessage());
@@ -547,43 +729,66 @@ public class MenuUtama extends JFrame {
 
     private void updateStatistik() {
         loadDataTransaksi();
+        loadDataTemplate();
         int totalSesi = modelTransaksi.getRowCount();
-        int totalPendapatan = 0;
+        int totalTemplate = modelTemplate.getRowCount();
+        long totalPendapatan = 0;
+
         for (int i = 0; i < totalSesi; i++) {
             String status = modelTransaksi.getValueAt(i, 5).toString();
             if ("Sudah Dibayar".equalsIgnoreCase(status)) {
-                totalPendapatan += Integer.parseInt(modelTransaksi.getValueAt(i, 4).toString());
+                totalPendapatan += Long.parseLong(modelTransaksi.getValueAt(i, 4).toString());
             }
         }
-        lblStatSesi.setText("Total Sesi Photobooth Tercatat: " + totalSesi + " Sesi");
-        lblStatPendapatan.setText("Total Pendapatan (Sudah Dibayar): Rp " + totalPendapatan);
+
+        NumberFormat rupiahFormat = NumberFormat.getInstance(new Locale("id", "ID"));
+        lblAngkaSesi.setText(totalSesi + " Sesi");
+        lblAngkaPendapatan.setText("Rp " + rupiahFormat.format(totalPendapatan));
+        lblAngkaTemplate.setText(totalTemplate + " Template");
     }
 
     private void cetakLaporanJasper() {
-        try {
-            // Ganti nama_database_anda dengan nama database MySQL Anda (contoh: photobooth_db atau cobamvc)
-            String url = "jdbc:mysql://localhost:3306/login";
-            String user = "root";
-            String pass = "";
+        try (Session session = DBConnection.getSessionFactory().openSession()) {
+            session.doWork(new Work() {
+                @Override
+                public void execute(Connection conn) {
+                    try {
+                        InputStream reportStream = getClass().getResourceAsStream("/LaporanPhotobooth.jrxml");
+                        if (reportStream == null) {
+                            reportStream = getClass().getResourceAsStream("/com/mycompany/cobamvc/LaporanPhotobooth.jrxml");
+                        }
+                        if (reportStream == null) {
+                            File fileLokal = new File("src/main/java/com/mycompany/cobamvc/LaporanPhotobooth.jrxml");
+                            if (fileLokal.exists()) {
+                                reportStream = new FileInputStream(fileLokal);
+                            }
+                        }
 
-            Connection conn = DriverManager.getConnection(url, user, pass);
+                        if (reportStream == null) {
+                            JOptionPane.showMessageDialog(MenuUtama.this, "File LaporanPhotobooth.jrxml tidak ditemukan!");
+                            return;
+                        }
 
-            InputStream reportStream = getClass().getResourceAsStream("/com/mycompany/cobamvc/LaporanPhotobooth.jrxml");
-            if (reportStream == null) {
-                JOptionPane.showMessageDialog(this, "File LaporanPhotobooth.jrxml tidak ditemukan di package com.mycompany.cobamvc!");
-                return;
-            }
+                        JasperReport jasperReport = JasperCompileManager.compileReport(reportStream);
+                        JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, new HashMap<>(), conn);
 
-            JasperReport jasperReport = JasperCompileManager.compileReport(reportStream);
-            JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, new HashMap<>(), conn);
+                        JRViewer viewer = new JRViewer(jasperPrint);
+                        JFrame frameLaporan = new JFrame("Laporan Transaksi Self-Service Photobooth");
+                        frameLaporan.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                        frameLaporan.setSize(900, 650);
+                        frameLaporan.setLocationRelativeTo(null);
+                        frameLaporan.getContentPane().add(viewer);
+                        frameLaporan.setVisible(true);
 
-            JasperViewer viewer = new JasperViewer(jasperPrint, false);
-            viewer.setTitle("Laporan Transaksi Self-Photo Booth");
-            viewer.setVisible(true);
-
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                        JOptionPane.showMessageDialog(MenuUtama.this, "Gagal memproses JasperReport: " + ex.getMessage());
+                    }
+                }
+            });
         } catch (Exception ex) {
             ex.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Gagal mencetak laporan: " + ex.getMessage());
+            JOptionPane.showMessageDialog(this, "Gagal koneksi database laporan: " + ex.getMessage());
         }
     }
 }
